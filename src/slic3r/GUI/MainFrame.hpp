@@ -55,6 +55,7 @@
 #define TAB_ID_MULTI_DEVICE  "multi_device"
 #define TAB_ID_PROJECT       "project"
 #define TAB_ID_CALIBRATION   "calibration"
+#define TAB_ID_MODELS        "models"
 
 #define ENABEL_PRINT_ALL 0
 
@@ -85,6 +86,7 @@ class MonitorPanel;
 class MultiMachinePage;
 class ProjectPanel;
 class CalibrationPanel;
+class ModelBrowserPanel;
 class PrinterWebView;
 class FilamentGroupPopup;
 class PA_Calibration_Dlg;
@@ -572,6 +574,7 @@ public:
     LazyPage<ProjectPanel>* m_project_page{ nullptr };
 
     LazyPage<CalibrationPanel>* m_calibration_page{ nullptr };
+    LazyPage<ModelBrowserPanel>* m_models_page{ nullptr };
     LazyPage<WebViewPanel>* m_home_page { nullptr };
     LazyPage<PrinterWebView>* m_printer_view_page{nullptr};
     std::unique_ptr<PluginPages> m_plugin_pages;

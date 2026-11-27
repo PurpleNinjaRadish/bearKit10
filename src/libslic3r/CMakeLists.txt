@@ -218,6 +218,8 @@ set(lisbslic3r_sources
     Format/3mf.hpp
     Format/AMF.cpp
     Format/AMF.hpp
+    Format/ForeignProfiles.cpp
+    Format/ForeignProfiles.hpp
     Format/ImportNames.cpp
     Format/ImportNames.hpp
     Format/AssembleList.cpp

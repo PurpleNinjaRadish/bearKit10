@@ -72,6 +72,7 @@
 #include <wx/utils.h>
 
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/join.hpp>
 #include <boost/log/trivial.hpp>
 #include <boost/property_tree/ptree.hpp>
 #include <wx/webview.h>
@@ -89,6 +90,9 @@
 #include "PrintHostDialogs.hpp"
 #include "RecordingIndicator.hpp"
 #include "ActionReplayDialog.hpp"
+#include "ModelBrowser.hpp"
+#include "libslic3r/Format/ForeignProfiles.hpp"
+#include "format.hpp"
 #include "AgentActivityPanel.hpp"
 #include "RunScriptPanel.hpp"
 #include "CodeEditorWindow.hpp"
@@ -1698,6 +1702,14 @@ void MainFrame::init_tabpanel() {
     m_calibration_page = new LazyPage<CalibrationPanel>(m_tabpanel, TAB_ID_CALIBRATION, 30);
     m_lazy_pages.push_back(m_calibration_page);
     m_tabpanel->AddPage(TAB_ID_CALIBRATION, m_calibration_page, _L("Calibration"), "tab_calibration_active");
+
+    // Model repositories with a free / paid filter; built only when first opened, as a web view
+    // is too heavy to prebuild.
+    if (wxGetApp().is_editor()) {
+        m_models_page = new LazyPage<ModelBrowserPanel>(m_tabpanel, TAB_ID_MODELS, -1);
+        m_lazy_pages.push_back(m_models_page);
+        m_tabpanel->AddPage(TAB_ID_MODELS, m_models_page, _L("Models"), "tab_models_active");
+    }
 
     // Plugin pages are appended after the built-in tabs; their ids are namespaced
     // (plugin.<plugin_key>.<name>) so they can't collide with the built-in TAB_ID_* constants.
@@ -4251,15 +4263,35 @@ void MainFrame::load_config_file()
  //       return;
     wxFileDialog dlg(this, _L("Select profile to load:"),
         !m_last_config.IsEmpty() ? get_dir_name(m_last_config) : wxGetApp().app_config->get_last_dir(),
-        "config.json", _L("Config files (*.json;*.zip;*.orca_printer;*.orca_bundle;*.orca_filament)|*.json;*.zip;*.orca_printer;*.orca_bundle;*.orca_filament"), wxFD_OPEN | wxFD_MULTIPLE | wxFD_FILE_MUST_EXIST);
+        "config.json", _L("Config files (*.json;*.zip;*.orca_printer;*.orca_bundle;*.orca_filament)|*.json;*.zip;*.orca_printer;*.orca_bundle;*.orca_filament") + "|" +
+        _L("Other slicers: PrusaSlicer, SuperSlicer, Cura (*.ini;*.curaprofile;*.cfg)|*.ini;*.curaprofile;*.cfg"), wxFD_OPEN | wxFD_MULTIPLE | wxFD_FILE_MUST_EXIST);
      wxArrayString files;
     if (dlg.ShowModal() != wxID_OK)
         return;
     dlg.GetPaths(files);
     std::vector<std::string> cfiles;
+    wxString                 foreign_report;
+    const std::string        foreign_dir = (boost::filesystem::path(data_dir()) / "cache" /
+                                     ("foreign_import." + std::to_string(get_current_pid()))).string();
     for (auto file : files) {
-        cfiles.push_back(into_u8(file));
         m_last_config = file;
+        const std::string path = into_u8(file);
+        if (!is_foreign_profile_file(path)) {
+            cfiles.push_back(path);
+            continue;
+        }
+        // Profiles from other slicers are converted to Orca presets first, then imported as usual.
+        try {
+            const std::vector<ForeignPreset> presets = read_foreign_profile(path);
+            for (const std::string& json : write_foreign_presets(presets, foreign_dir))
+                cfiles.push_back(json);
+            for (const ForeignPreset& p : presets)
+                if (!p.skipped.empty())
+                    foreign_report += format_wxstr(_L("\"%1%\": these settings have no OrcaSlicer equivalent and kept their defaults: %2%"),
+                                                   p.name, boost::algorithm::join(p.skipped, ", ")) + "\n";
+        } catch (const std::exception& e) {
+            foreign_report += format_wxstr(_L("Could not convert %1%: %2%"), file, e.what()) + "\n";
+        }
     }
     cfiles = import_configs(cfiles, [this](std::string const & name) {
             ConfigsOverwriteConfirmDialog dlg(this, from_u8(name), false);
@@ -4271,6 +4303,12 @@ void MainFrame::load_config_file()
         "There are %d configs imported. (Only non-system and compatible configs)", cfiles.size()), cfiles.size());
     if(cfiles.empty())
         msg += _L("\nHint: Make sure you have added the corresponding printer before importing the configs.");
+    if (!foreign_report.empty())
+        msg += "\n\n" + foreign_report;
+    {
+        boost::system::error_code ec;
+        boost::filesystem::remove_all(foreign_dir, ec);
+    }
     MessageDialog dlg2(this,msg ,
                         _L("Import result"), wxOK);
     dlg2.ShowModal();

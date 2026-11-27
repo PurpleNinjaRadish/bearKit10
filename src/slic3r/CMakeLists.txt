@@ -487,6 +487,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/WebRtcMediaController.hpp
     GUI/MeshUtils.cpp
     GUI/MeshUtils.hpp
+    GUI/ModelBrowser.cpp
+    GUI/ModelBrowser.hpp
     GUI/ModelMall.cpp
     GUI/ModelMall.hpp
     GUI/MonitorBasePanel.cpp
