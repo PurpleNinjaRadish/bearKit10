@@ -79,7 +79,7 @@ std::string ModelBrowserPanel::filter_script(PriceFilter filter, const std::stri
   var S = window.__orcaModelFilter = window.__orcaModelFilter || {};
   S.mode = mode;
   S.re = new RegExp(linkSrc);
-  var PAID = /[$€£]\s?\d|\d[\d.,]*\s?(USD|EUR|GBP|€)\b|(Buy now|Add to cart|Premium|Exclusive|Club only|Members only)|\b(Tribe|Store)\b/i;
+  var PAID = /[$\u20ac\u00a3]\s?\d|\d[\d.,]*\s?((USD|EUR|GBP)\b|\u20ac)|(Buy now|Add to cart|Premium|Exclusive|Club only|Members only)|\b(Tribe|Store)\b/i;
   function key(a) { var m = (a.getAttribute('href') || '').match(S.re); return m ? m[0] : null; }
   function card(a, k) {
     var el = a;
@@ -141,9 +141,9 @@ ModelBrowserPanel::ModelBrowserPanel(wxWindow* parent) : wxPanel(parent, wxID_AN
         b->Bind(wxEVT_BUTTON, [fn](wxCommandEvent&) { fn(); });
         bar->Add(b, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(4));
     };
-    add_button(wxString::FromUTF8("←"), _L("Back"), [this] { if (m_browser && m_browser->CanGoBack()) m_browser->GoBack(); });
-    add_button(wxString::FromUTF8("→"), _L("Forward"), [this] { if (m_browser && m_browser->CanGoForward()) m_browser->GoForward(); });
-    add_button(wxString::FromUTF8("↻"), _L("Refresh"), [this] { if (m_browser) m_browser->Reload(); });
+    add_button(wxString::FromUTF8(u8"\u2190"), _L("Back"), [this] { if (m_browser && m_browser->CanGoBack()) m_browser->GoBack(); });
+    add_button(wxString::FromUTF8(u8"\u2192"), _L("Forward"), [this] { if (m_browser && m_browser->CanGoForward()) m_browser->GoForward(); });
+    add_button(wxString::FromUTF8(u8"\u21bb"), _L("Refresh"), [this] { if (m_browser) m_browser->Reload(); });
 
     wxArrayString names;
     for (const ModelSite& s : sites())
